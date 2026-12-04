@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreshMart | Supermarket Management System</title>
+<meta name="description" content="Supermarket management system: inventory, admin controls, cart and billing.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛒</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4f6f1; --card:#ffffff; --ink:#14301f; --muted:#5d6f63; --line:#d9e0d6;
+  --green:#14532d; --green-2:#1d6b3b; --tag:#ffd43b; --tag-ink:#3a2e00; --danger:#b42318; --ok:#157f3b;
+  --shadow:0 1px 2px rgba(20,48,31,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#0e1a13; --card:#16251c; --ink:#e8f0ea; --muted:#9bb0a2; --line:#2a3d31; --green:#4ade80; --green-2:#34c26b; --tag:#ffd43b; --tag-ink:#3a2e00; --danger:#ff8a80; --ok:#4ade80; --shadow:none}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* startup auth overlay */
+.auth-gate{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(10, 22, 15, 0.65);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.auth-card{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:28px;width:100%;max-width:380px;
+  box-shadow:0 20px 40px rgba(0,0,0,0.35);
+}
+.auth-card .logo{display:inline-block;margin-bottom:10px}
+.auth-card h2{margin:0 0 4px;font-size:24px;font-weight:800}
+.auth-card .field{margin-top:16px}
+
+/* header */
+header{background:var(--green);color:#fff}
+@media (prefers-color-scheme:dark){header{background:#0a130d;border-bottom:1px solid var(--line)}}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{background:var(--tag);color:var(--tag-ink);font-weight:800;font-size:22px;padding:2px 12px;border-radius:6px 6px 6px 0;transform:rotate(-2deg)}
+.brand small{display:block;opacity:.8;font-size:13px;margin-top:-2px}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.role{padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.14);font-size:14px;font-weight:600}
+.role.admin{background:var(--tag);color:var(--tag-ink)}
+
+/* buttons */
+.btn{border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;background:var(--green);color:#fff;transition:filter .15s}
+@media (prefers-color-scheme:dark){.btn{color:#06210f}}
+.btn:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn.ghost{background:transparent;border:1.5px solid currentColor;color:inherit}
+header .btn{background:#fff;color:var(--green)}
+header .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.btn.tag{background:var(--tag);color:var(--tag-ink)}
+.btn.danger{background:transparent;color:var(--danger);border:1.5px solid var(--danger);padding:5px 12px}
+.btn.sm{padding:6px 12px;font-size:14px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:24px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.stat span{color:var(--muted);font-size:14px}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;padding-bottom:50px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow);margin-bottom:20px}
+.panel h2{margin:0 0 14px;font-size:21px;font-weight:800}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.head h2{margin:0}
+input,select{background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
+input:focus{border-color:var(--green-2)}
+.search{max-width:260px}
+
+/* admin form */
+.addform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end}
+label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
+.locked{color:var(--muted);margin:0}
+
+/* product list: shelf labels */
+.items{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--tag);border-radius:10px;padding:12px 14px;background:var(--paper)}
+.item h3{margin:0;font-size:18px;font-weight:600}
+.meta{color:var(--muted);font-size:14px}
+.price{background:var(--tag);color:var(--tag-ink);font-weight:800;font-size:20px;padding:2px 10px;border-radius:5px;display:inline-block}
+.stock{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--line)}
+.stock.low{color:var(--danger);border-color:var(--danger)}
+.stock.out{background:var(--danger);color:#fff;border-color:var(--danger)}
+.actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.actions input{width:68px;padding:6px 8px}
+.empty{text-align:center;color:var(--muted);padding:28px 10px;border:1.5px dashed var(--line);border-radius:10px}
+
+/* cart */
+.cart{position:sticky;top:16px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.line .x{background:none;border:0;color:var(--danger);cursor:pointer;font-weight:600}
+.total{display:flex;justify-content:space-between;font-size:22px;font-weight:800;margin:16px 0}
+.pay{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pay label{margin:0;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer;color:var(--ink)}
+.pay input{width:auto;accent-color:var(--green-2)}
+.pay label:has(input:checked){border-color:var(--green-2);background:var(--paper)}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(5,15,9,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.overlay.open{display:flex}
+.modal{background:var(--card);border-radius:14px;padding:24px;width:100%;max-width:380px;max-height:92vh;overflow:auto}
+.modal h2{margin:0 0 6px}
+.err{color:var(--danger);min-height:22px;font-size:14px;margin:8px 0}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.receipt{font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-size:14px;background:#fffdf6;color:#222;border-radius:4px;padding:18px;margin:12px 0;border-top:6px dotted #c9c2a8;border-bottom:6px dotted #c9c2a8}
+.receipt h3{text-align:center;margin:0 0 2px;font-size:18px}
+.receipt .c{text-align:center;color:#666;font-size:12px}
+.receipt hr{border:0;border-top:1px dashed #999;margin:10px 0}
+.receipt .r{display:flex;justify-content:space-between;gap:8px}
+.receipt .g{font-weight:600;font-size:16px}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:110;max-width:90vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:0 0 30px}
+@media print{header,.stats,.grid,footer,#toast,.auth-gate{display:none!important}.overlay{position:static;background:none;display:block}.modal{box-shadow:none}.row{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+.pwwrap{position:relative}
+.pwwrap input{padding-right:46px}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;border-radius:8px;cursor:pointer;color:var(--muted);display:flex}
+.eye:hover{color:var(--ink)}
+.eye svg{width:22px;height:22px}
+.sumrow{display:flex;justify-content:space-between;gap:10px;padding:4px 0;color:var(--muted)}
+.discrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.discrow .dwrap{display:flex;align-items:center;gap:6px}
+.discrow input{width:84px;text-align:right}
+.total{margin-top:10px}
+
+.exp{font-size:13px;color:var(--muted);margin-top:1px}
+.exp.soon{color:#b45309;font-weight:600}
+.exp.expired{color:var(--danger);font-weight:600}
+@media (prefers-color-scheme:dark){.exp.soon{color:#fbbf24}}
+.statbtn{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;display:block}
+.statbtn:hover{border-color:var(--green-2)}
+.stat.warn b{color:var(--danger)}
+.exprow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.exprow:last-child{border-bottom:0}
+.exprow small{display:block;color:var(--muted)}
+
+/* admin rows have many buttons: put them under the product name */
+.item.adm{grid-template-columns:1fr}
+.item.adm .actions{justify-content:flex-start}
+input[type=date]{padding:9px 6px 9px 8px;font-size:14px;min-width:0}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.tools input{width:230px}
+.scan{border-color:var(--green-2)}
+
+.modal.rep{max-width:900px}
+.rephead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rephead h2{margin:0}
+.tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.tabs button{border:1.5px solid var(--line);background:transparent;border-radius:99px;padding:6px 16px;cursor:pointer;font-weight:600}
+.tabs button.on{background:var(--green-2);border-color:var(--green-2);color:#fff}
+@media (prefers-color-scheme:dark){.tabs button.on{color:#06210f}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;font-weight:800;line-height:1.2}
+.kpi span{color:var(--muted);font-size:13px}
+.repcols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:760px){.repcols{grid-template-columns:1fr}}
+.repbox{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.repbox h3{margin:0 0 8px;font-size:16px}
+.chart{display:flex;gap:10px;align-items:flex-end}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.col .v{font-size:12px;color:var(--muted);height:18px}
+.barwrap{height:110px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.cbar{width:100%;max-width:48px;background:var(--green-2);border-radius:6px 6px 0 0;min-height:3px}
+.col.today .cbar{background:var(--tag)}
+.col .d{font-size:12px;margin-top:6px;color:var(--muted);text-align:center;line-height:1.25}
+.hrow{display:grid;grid-template-columns:minmax(80px,120px) 1fr 74px;gap:8px;align-items:center;margin:9px 0;font-size:14px}
+.hname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htrack{background:var(--paper);border-radius:99px;height:10px;overflow:hidden}
+.hfill{background:var(--green-2);height:100%;border-radius:99px}
+.hval{text-align:right;color:var(--muted);font-size:13px}
+.split{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--paper);margin:10px 0}
+.legend{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.repfoot{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+</style>
+</head>
+<body>
+
+<!-- Startup ID Login Overlay Screen -->
+<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <div class="logo">FreshMart</div>
+    <h2 id="authTitle">System Login</h2>
+    <p class="meta" style="margin:0 0 6px">Enter your ID number to unlock the dashboard.</p>
+    <div class="field">
+      <label for="authIdInput">ID Number</label>
+      <div class="pwwrap">
+        <input type="password" id="authIdInput" inputmode="numeric" placeholder="- - - - - - - - - - -" autocomplete="off">
+        <button type="button" class="eye" id="authEye" aria-label="Show ID number" aria-pressed="false"></button>
+      </div>
+    </div>
+    <div class="err" id="authErr" role="alert"></div>
+    <button type="button" id="authSubmitBtn" class="btn tag" style="width:100%">Login</button>
+  </div>
+</div>
+
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <div class="logo">FreshMart</div>
+      <div>Supermarket management<small>Inventory, billing and admin control</small></div>
+    </div>
+    <div class="who">
+      <span class="role" id="role">Cashier mode</span>
+      <button class="btn tag" id="repBtn" hidden>Sales report</button>
+      <button class="btn" id="loginBtn">Admin login</button>
+      <button class="btn ghost" id="systemLogoutBtn">Logout</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats" aria-label="Store summary">
+    <div class="stat"><b id="sProducts">0</b><span>Products</span></div>
+    <div class="stat"><b id="sStock">0</b><span>Units in stock</span></div>
+    <div class="stat"><b id="sValue">Rs 0</b><span>Inventory value</span></div>
+    <div class="stat"><b id="sLow">0</b><span>Low or out of stock</span></div>
+    <button type="button" class="stat statbtn" id="sExpBtn"><b id="sExp">0</b><span>Expiring soon (tap to view)</span></button>
+  </section>
+
+  <div class="grid">
+    <div>
+      <section class="panel" id="adminPanel">
+        <h2>Add a product</h2>
+        <p class="locked" id="locked">Only the admin can add, edit, or delete products. Log in with the admin password to unlock this section.</p>
+        <div class="addform" id="addForm" hidden>
+          <div><label for="pId">Product ID</label><input id="pId" type="number" min="1" placeholder="103"></div>
+          <div><label for="pName">Name</label><input id="pName" type="text" maxlength="40" placeholder="Orange juice"></div>
+          <div><label for="pPrice">Price</label><input id="pPrice" type="number" min="0.01" step="0.01" placeholder="350"></div>
+          <div><label for="pQty">Quantity</label><input id="pQty" type="number" min="0" step="1" placeholder="25"></div>
+          <div><label for="pExp">Expiry date (optional)</label><input id="pExp" type="date"></div>
+          <div><label for="pBar">Barcode (optional)</label><input id="pBar" type="text" maxlength="20" autocomplete="off" placeholder="Scan or type"></div>
+          <button class="btn tag" id="addBtn">Add product</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="head">
+          <h2>Products</h2>
+          <div class="tools">
+            <input class="scan" id="scanInput" type="text" inputmode="none" autocomplete="off" placeholder="Scan barcode, then Enter" aria-label="Scan barcode">
+            <input class="search" id="search" type="search" placeholder="Search by name or ID" aria-label="Search products">
+          </div>
+        </div>
+        <div class="items" id="items">
+          <div class="empty">Loading products...</div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="panel cart" aria-label="Cart">
+      <h2>Current bill</h2>
+      <div id="cartLines"></div>
+      <div class="sumrow"><span>Subtotal</span><span id="cartSub">Rs 0</span></div>
+      <div class="discrow">
+        <label for="discInput" style="margin:0;color:var(--ink)">Discount</label>
+        <div class="dwrap"><input type="number" id="discInput" min="0" max="100" step="0.5" value="0" inputmode="decimal"><span>%</span></div>
+      </div>
+      <div class="sumrow" id="discRow"><span>You save</span><span id="cartDisc">Rs 0</span></div>
+      <div class="total"><span>Total</span><span id="cartTotal">Rs 0</span></div>
+      <div class="pay">
+        <label><input type="radio" name="pay" value="Cash" checked> Cash</label>
+        <label><input type="radio" name="pay" value="Card"> Card</label>
+      </div>
+      <button class="btn tag" id="payBtn" style="width:100%" disabled>Pay and print bill</button>
+    </aside>
+  </div>
+</main>
+
+<footer id="footerStatus">FreshMart supermarket system.</footer>
+
+<!-- admin login modal -->
+<div class="overlay" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="modal">
+    <h2 id="loginTitle">Admin login</h2>
+    <p class="meta" style="margin:0 0 12px">Enter the admin password to manage products and prices.</p>
+    <input type="password" id="pass" autocomplete="off" placeholder="Password">
+    <div class="err" id="loginErr" role="alert"></div>
+    <div class="row">
+      <button class="btn ghost" id="loginCancel" style="color:var(--ink)">Cancel</button>
+      <button class="btn" id="loginOk">Log in</button>
+    </div>
+  </div>
+</div>
+
+<!-- restock modal -->
+<div class="overlay" id="restockModal" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
+  <div class="modal">
+    <h2 id="rsTitle">Restock product</h2>
+    <p class="meta" id="rsInfo" style="margin:0 0 12px"></p>
+    <label for="rsQty">Quantity to add</label>
+    <input type="number" id="rsQty" min="1" step="1" value="10">
+    <div class="err" id="rsErr" role="alert"></div>
+    <div class="row">
+      <button class="btn ghost" id="rsCancel" style="color:var(--ink)">Cancel</button>
+      <button class="btn" id="rsOk">Add stock</button>
+    </div>
+  </div>
+</div>
+
+<!-- edit price modal -->
+<div class="overlay" id="priceModal" role="dialog" aria-modal="true" aria-labelledby="prTitle">
+  <div class="modal">
+    <h2 id="prTitle">Update product price</h2>
+    <p class="meta" id="prInfo" style="margin:0 0 12px"></p>
+    <label for="prVal">New Price (Rs)</label>
+    <input type="number" id="prVal" min="0.01" step="0.01">
+    <div class="err" id="prErr" role="alert"></div>
+    <div class="row">
+      <button class="btn ghost" id="prCancel" style="color:var(--ink)">Cancel</button>
+      <button class="btn" id="prOk">Save price</button>
+    </div>
+  </div>
+</div>
+
+<!-- sales dashboard modal -->
+<div class="overlay" id="repModal" role="dialog" aria-modal="true" aria-labelledby="repTitle">
+  <div class="modal rep">
+    <div class="rephead"><h2 id="repTitle">Sales dashboard</h2><button class="btn ghost sm" id="repClose" style="color:var(--ink)">Close</button></div>
+    <div class="tabs" id="repTabs">
+      <button data-per="today">Today</button><button data-per="week">Last 7 days</button><button data-per="all">All time</button>
+    </div>
+    <div id="repBody"></div>
+    <div class="repfoot">
+      <button class="btn ghost sm" id="repDemo" style="color:var(--ink)">Add demo data</button>
+      <button class="btn ghost sm" id="repDemoOff" style="color:var(--ink)">Remove demo data</button>
+      <button class="btn danger sm" id="repClear">Clear all sales</button>
+    </div>
+    <p class="meta" style="margin:10px 0 0">Sales are saved in this browser each time a bill is paid.</p>
+  </div>
+</div>
+
+<!-- barcode modal -->
+<div class="overlay" id="barModal" role="dialog" aria-modal="true" aria-labelledby="bcTitle">
+  <div class="modal">
+    <h2 id="bcTitle">Product barcode</h2>
+    <p class="meta" id="bcInfo" style="margin:0 0 12px"></p>
+    <label for="bcVal">Barcode</label>
+    <input type="text" id="bcVal" maxlength="20" autocomplete="off" placeholder="Click here and scan the product">
+    <p class="meta" style="margin:8px 0 0">Scan the product with your scanner and it saves automatically. Leave empty to remove the barcode.</p>
+    <div class="err" id="bcErr" role="alert"></div>
+    <div class="row">
+      <button class="btn ghost" id="bcCancel" style="color:var(--ink)">Cancel</button>
+      <button class="btn" id="bcOk">Save barcode</button>
+    </div>
+  </div>
+</div>
+
+<!-- expiry edit modal -->
+<div class="overlay" id="expEditModal" role="dialog" aria-modal="true" aria-labelledby="eeTitle">
+  <div class="modal">
+    <h2 id="eeTitle">Edit expiry date</h2>
+    <p class="meta" id="eeInfo" style="margin:0 0 12px"></p>
+    <label for="eeVal">Expiry date</label>
+    <input type="date" id="eeVal">
+    <p class="meta" style="margin:8px 0 0">Leave it empty to remove the expiry date.</p>
+    <div class="err" id="eeErr" role="alert"></div>
+    <div class="row">
+      <button class="btn ghost" id="eeCancel" style="color:var(--ink)">Cancel</button>
+      <button class="btn" id="eeOk">Save date</button>
+    </div>
+  </div>
+</div>
+
+<!-- expiry list modal -->
+<div class="overlay" id="expModal" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+  <div class="modal" style="max-width:460px">
+    <h2 id="expTitle">Expiring soon</h2>
+    <p class="meta" id="expInfo" style="margin:0 0 8px"></p>
+    <div id="expList"></div>
+    <div class="row"><button class="btn" id="expClose">Close</button></div>
+  </div>
+</div>
+
+<!-- receipt modal -->
+<div class="overlay" id="receiptModal" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <div class="modal">
+    <h2 id="rTitle">Payment successful</h2>
+    <div class="receipt" id="receiptBody"></div>
+    <div class="row">
+      <button class="btn ghost" id="printBtn" style="color:var(--ink)">Print</button>
+      <button class="btn" id="closeReceipt">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- 1. Instant Login Script (Works 100% offline & online) -->
+<script>
+(function(){
+  var VALID_ID = '123';
+  var SESSION_KEY = 'freshmart_id_unlocked';
+  var gate = document.getElementById('authGate');
+  var input = document.getElementById('authIdInput');
+  var err = document.getElementById('authErr');
+  var btn = document.getElementById('authSubmitBtn');
+  var logoutBtn = document.getElementById('systemLogoutBtn');
+
+  window.showToastMsg = function(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2600);
+  };
+
+  var EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M1 1l22 22"/></svg>';
+  var eye = document.getElementById('authEye');
+  function setEye(show) {
+    input.type = show ? 'text' : 'password';
+    eye.innerHTML = show ? EYE_ON : EYE_OFF;
+    eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+    eye.setAttribute('aria-label', show ? 'Hide ID number' : 'Show ID number');
+  }
+  eye.addEventListener('click', function() {
+    setEye(input.type === 'password');
+    input.focus();
+  });
+
+  function unlockScreen() {
+    gate.style.display = 'none';
+  }
+
+  function lockScreen() {
+    setEye(false);
+    gate.style.display = 'flex';
+    err.textContent = '';
+    input.value = '';
+    setTimeout(function() { input.focus(); }, 50);
+  }
+
+  // Check session on page load
+  try {
+    if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+      unlockScreen();
+    } else {
+      lockScreen();
+    }
+  } catch(e) {
+    lockScreen();
+  }
+
+  function handleLogin() {
+    var val = input.value.trim();
+    if (val === VALID_ID) {
+      try { sessionStorage.setItem(SESSION_KEY, 'true'); } catch(e) {}
+      unlockScreen();
+      window.showToastMsg('Login successful!');
+    } else {
+      err.textContent = 'Galat ID Number! Sahi ID darj karein.';
+      input.focus();
+      input.select();
+    }
+  }
+
+  btn.addEventListener('click', handleLogin);
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleLogin();
+    }
+  });
+
+  logoutBtn.addEventListener('click', function() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch(e) {}
+    if (window.exitAdminMode) window.exitAdminMode();
+    lockScreen();
+    window.showToastMsg('Logged out.');
+  });
+})();
+</script>
+
+<!-- 2. Main App + Firebase (Auto-fallbacks to local storage if opened via file://) -->
+<script>
+(function(){
+  'use strict';
+  var CUR = 'Rs ';
+  var ADMIN_PASSWORD = '123';
+  var LOCAL_KEY = 'freshmart_inventory_v3';
+  var LOW = 5;
+
+  var inventory = [], cart = [], isAdmin = false, fails = 0, lockedUntil = 0;
+  var useFirebase = false;
+  var fbApi = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var money = function(n){ return CUR + n.toLocaleString('en-PK', {minimumFractionDigits:0, maximumFractionDigits:2}); };
+  var esc = function(s){ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+  var toast = function(msg){ window.showToastMsg(msg); };
+  var find = function(id){ return inventory.find(function(p){ return p.id === id; }); };
+  var inCart = function(id){ var c = cart.find(function(x){ return x.id === id; }); return c ? c.qty : 0; };
+
+  window.exitAdminMode = function(){ isAdmin = false; render(); };
+
+  // Firebase write failed: tell the user instead of failing silently
+  function fbFail(err){
+    console.error(err);
+    toast(err && err.code === 'permission-denied'
+      ? 'Firebase ne save karne se rok diya. Firestore Rules check karein.'
+      : 'Firebase mein save nahi ho saka. Internet check karein.');
+  }
+
+  var defaultProducts = [
+    {id:101,name:'Milk 1 litre',price:280,qty:20},
+    {id:102,name:'Bread',price:150,qty:15},
+    {id:103,name:'Eggs (dozen)',price:380,qty:4},
+    {id:104,name:'Rice 1 kg',price:320,qty:40},
+    {id:105,name:'Sugar 1 kg',price:180,qty:50},
+    {id:106,name:'Cooking oil 1 litre',price:520,qty:30},
+    {id:107,name:'Flour (atta) 5 kg',price:1050,qty:15},
+    {id:108,name:'Black tea 190 g',price:350,qty:25},
+    {id:109,name:'Daal chana 1 kg',price:330,qty:20}
+  ];
+
+  /* ---------- Local Storage Fallback ---------- */
+  function loadLocal(){
+    try {
+      var raw = localStorage.getItem(LOCAL_KEY);
+      if (raw) { inventory = JSON.parse(raw); render(); return; }
+    } catch(e){}
+    inventory = JSON.parse(JSON.stringify(defaultProducts));
+    saveLocal();
+    render();
+  }
+  function saveLocal(){
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(inventory)); } catch(e){}
+  }
+
+  /* ---------- Render ---------- */
+  function render(){
+    var q = $('search').value.trim().toLowerCase();
+    var list = inventory.filter(function(p){ return !q || p.name.toLowerCase().indexOf(q) > -1 || String(p.id).indexOf(q) > -1; });
+    var box = $('items');
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">' + (inventory.length ? 'No product matches your search.' : 'The store has no products yet. Log in as admin to add the first one.') + '</div>';
+    } else {
+      box.innerHTML = list.map(function(p){
+        var avail = p.qty - inCart(p.id);
+        var cls = p.qty === 0 ? 'out' : (p.qty <= LOW ? 'low' : '');
+        var label = p.qty === 0 ? 'Out of stock' : p.qty + ' in stock';
+        return '<div class="item' + (isAdmin ? ' adm' : '') + '"><div><h3>' + esc(p.name) + '</h3>' + expLine(p) + '<div class="meta">ID ' + p.id + '   <span class="stock ' + cls + '">' + label + '</span>' + (isAdmin && p.barcode ? ' <span class="stock">Barcode ' + esc(p.barcode) + '</span>' : '') + '</div></div>' +
+          '<div class="actions"><span class="price">' + money(p.price) + '</span>' +
+          '<input type="number" min="1" max="' + p.qty + '" value="1" id="q' + p.id + '" aria-label="Quantity for ' + esc(p.name) + '"' + (avail < 1 ? ' disabled' : '') + '>' +
+          '<button class="btn sm" data-add="' + p.id + '"' + (avail < 1 ? ' disabled' : '') + '>Add to bill</button>' +
+          (isAdmin ? '<button class="btn ghost sm" data-price="' + p.id + '">Edit price</button><button class="btn ghost sm" data-exp="' + p.id + '">Edit expiry</button><button class="btn ghost sm" data-bar="' + p.id + '">Barcode</button><button class="btn ghost sm" data-restock="' + p.id + '">Restock</button><button class="btn danger sm" data-del="' + p.id + '">Delete</button>' : '') +
+          '</div></div>';
+      }).join('');
+    }
+    renderStats(); renderCart();
+    $('repBtn').hidden = !isAdmin; if (!isAdmin) closeReport();
+    $('adminPanel').hidden = !isAdmin; $('addForm').hidden = !isAdmin; $('locked').hidden = isAdmin;
+    $('role').textContent = isAdmin ? 'Admin mode' : 'Cashier mode';
+    $('role').className = 'role' + (isAdmin ? ' admin' : '');
+    $('loginBtn').textContent = isAdmin ? 'Exit admin' : 'Admin login';
+    $('loginBtn').className = isAdmin ? 'btn tag' : 'btn';
+  }
+
+  var EXPIRY_SOON_DAYS = 30;   // products expiring within this many days are flagged
+
+  // Returns null when the product has no expiry date
+  function expiryInfo(p){
+    var m = p.expiry && /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.expiry);
+    if (!m) return null;
+    var exp = new Date(+m[1], +m[2] - 1, +m[3]), t = new Date(); t.setHours(0, 0, 0, 0);
+    var days = Math.round((exp - t) / 86400000);
+    return {
+      days: days,
+      text: exp.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}),
+      cls: days < 0 ? 'expired' : (days <= EXPIRY_SOON_DAYS ? 'soon' : ''),
+      note: days < 0 ? 'Expired ' + (-days) + (days === -1 ? ' day ago' : ' days ago')
+          : days === 0 ? 'Expires today' : days === 1 ? 'Expires tomorrow' : 'Expires in ' + days + ' days'
+    };
+  }
+  function expLine(p){
+    var x = expiryInfo(p);
+    return x ? '<div class="exp ' + x.cls + '">Expiry: ' + x.text + (x.cls ? ' (' + x.note + ')' : '') + '</div>' : '';
+  }
+  function openExpiry(){
+    var list = inventory.map(function(p){ return {p:p, i:expiryInfo(p)}; })
+      .filter(function(x){ return x.i && x.i.cls; })
+      .sort(function(a, b){ return a.i.days - b.i.days; });
+    $('expInfo').textContent = 'Expired products and products expiring within ' + EXPIRY_SOON_DAYS + ' days.';
+    $('expList').innerHTML = list.length ? list.map(function(x){
+      return '<div class="exprow"><div>' + esc(x.p.name) + '<small>ID ' + x.p.id + ' · ' + x.i.text + '</small></div>' +
+             '<div class="exp ' + x.i.cls + '" style="text-align:right">' + x.i.note + '</div></div>';
+    }).join('') : '<div class="empty">No product is close to its expiry date.</div>';
+    $('expModal').classList.add('open'); $('expClose').focus();
+  }
+
+  function renderStats(){
+    var units = 0, val = 0, low = 0;
+    inventory.forEach(function(p){ units += p.qty; val += p.qty * p.price; if (p.qty <= LOW) low++; });
+    $('sProducts').textContent = inventory.length; $('sStock').textContent = units;
+    $('sValue').textContent = money(val); $('sLow').textContent = low;
+    var near = 0;
+    inventory.forEach(function(p){ var x = expiryInfo(p); if (x && x.cls) near++; });
+    $('sExp').textContent = near; $('sExpBtn').classList.toggle('warn', near > 0);
+  }
+
+  // Subtotal, discount % (0 to 100), discount amount and final total
+  function billTotals(){
+    var sub = cartTotal(), pct = parseFloat($('discInput').value);
+    if (!(pct > 0)) pct = 0; if (pct > 100) pct = 100;
+    var disc = Math.round(sub * pct) / 100;
+    return { sub: sub, pct: pct, disc: disc, total: sub - disc };
+  }
+
+  function cartTotal(){
+    return cart.reduce(function(s, c){
+      var p = find(c.id);
+      return p ? s + c.qty * p.price : s;
+    }, 0);
+  }
+
+  function renderCart(){
+    var el = $('cartLines');
+    el.innerHTML = cart.length ? cart.map(function(c){
+      var p = find(c.id);
+      if (!p) return '';
+      return '<div class="line"><div>' + esc(p.name) + '<div class="meta">' + c.qty + ' × ' + money(p.price) + '</div></div>' +
+             '<div><b>' + money(c.qty * p.price) + '</b> <button class="x" data-rm="' + c.id + '" aria-label="Remove ' + esc(p.name) + '">Remove</button></div></div>';
+    }).join('') : '<div class="empty">The bill is empty. Add products from the list.</div>';
+    var bt = billTotals();
+    $('cartSub').textContent = money(bt.sub);
+    $('cartDisc').textContent = bt.disc > 0 ? '- ' + money(bt.disc) : money(0);
+    $('cartTotal').textContent = money(bt.total);
+    $('payBtn').disabled = !cart.length;
+  }
+
+  /* ---------- Actions ---------- */
+  function addToCart(id){
+    var p = find(id), n = parseInt($('q' + id).value, 10);
+    if (!p || !(n >= 1)) return toast('Enter a quantity of 1 or more.');
+    if (n + inCart(id) > p.qty) return toast('Only ' + (p.qty - inCart(id)) + ' more available for ' + p.name + '.');
+    var c = cart.find(function(x){ return x.id === id; });
+    if (c) c.qty += n; else cart.push({id:id, qty:n});
+    render(); toast(n + ' × ' + p.name + ' added to the bill.');
+  }
+
+  function addProduct(){
+    if (!isAdmin) return toast('Admin login required.');
+    var id = parseInt($('pId').value, 10), name = $('pName').value.trim(),
+        price = parseFloat($('pPrice').value), qty = parseInt($('pQty').value, 10);
+    if (!(id > 0) || !name || !(price > 0) || !(qty >= 0)) return toast('Fill all fields with valid values.');
+    if (find(id)) return toast('Product ID ' + id + ' already exists.');
+    var bar = $('pBar').value.trim();   // optional
+    if (bar && !/^[A-Za-z0-9-]{3,20}$/.test(bar)) return toast('Barcode must be 3 to 20 letters or digits.');
+    if (bar && inventory.some(function(x){ return x.barcode === bar; })) return toast('This barcode already belongs to another product.');
+    var exp = $('pExp').value;   // optional
+    if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) return toast('Enter a valid expiry date, or leave it empty.');
+
+    var newProduct = {id:id, name:name, price:Math.round(price*100)/100, qty:qty};
+    if (exp) newProduct.expiry = exp;
+    if (bar) newProduct.barcode = bar;
+    ['pId','pName','pPrice','pQty','pExp','pBar'].forEach(function(k){ $(k).value = ''; });
+
+    if (useFirebase && fbApi) {
+      fbApi.saveProduct(newProduct).then(function(){
+        toast(name + ' saved to Firebase.');
+      }).catch(fbFail);
+    } else {
+      inventory.push(newProduct);
+      inventory.sort(function(a, b){ return a.id - b.id; });
+      saveLocal(); render();
+      toast(name + ' added to inventory.');
+    }
+  }
+
+  function deleteProduct(id){
+    if (!isAdmin) return toast('Admin login required.');
+    var p = find(id);
+    if (!p || !confirm('Delete "' + p.name + '" permanently?')) return;
+
+    if (useFirebase && fbApi) {
+      fbApi.removeProduct(id).then(function(){
+        cart = cart.filter(function(x){ return x.id !== id; });
+        toast(p.name + ' deleted.');
+      }).catch(fbFail);
+    } else {
+      inventory = inventory.filter(function(x){ return x.id !== id; });
+      cart = cart.filter(function(x){ return x.id !== id; });
+      saveLocal(); render();
+      toast(p.name + ' deleted.');
+    }
+  }
+
+  function checkout(){
+    if (!cart.length) return;
+    var method = document.querySelector('input[name=pay]:checked').value, bt = billTotals(), total = bt.total, rows = '';
+    var updates = [];
+
+    cart.forEach(function(c){
+      var p = find(c.id);
+      var newQty = Math.max(0, p.qty - c.qty);
+      updates.push({ id: p.id, qty: newQty });
+      rows += '<div class="r"><span>' + esc(p.name) + ' x' + c.qty + '</span><span>' + money(c.qty * p.price) + '</span></div>';
+    });
+
+    var no = 'INV-' + Date.now().toString().slice(-6);
+    var saleRec = {
+      no: no, ts: Date.now(), method: method, sub: bt.sub, pct: bt.pct, disc: bt.disc, total: bt.total,
+      items: cart.map(function(c){ var p = find(c.id); return {id:p.id, name:p.name, qty:c.qty, price:p.price}; })
+    };
+    var receiptHTML = '<h3>FreshMart</h3><div class="c">' + no + '<br>' + new Date().toLocaleString() + '</div><hr>' + rows +
+      '<hr>' + (bt.pct > 0 ? '<div class="r"><span>Subtotal</span><span>' + money(bt.sub) + '</span></div><div class="r"><span>Discount (' + bt.pct + '%)</span><span>- ' + money(bt.disc) + '</span></div>' : '') + '<div class="r g"><span>Total</span><span>' + money(total) + '</span></div><div class="r"><span>Paid by</span><span>' + method + '</span></div>' +
+      '<hr><div class="c">Thank you for shopping with us!</div>';
+
+    if (useFirebase && fbApi) {
+      $('payBtn').disabled = true;
+      fbApi.batchUpdateQty(updates).then(function(){
+        $('receiptBody').innerHTML = receiptHTML;
+        recordSale(saleRec); cart = []; $('discInput').value = 0; render(); $('receiptModal').classList.add('open'); $('closeReceipt').focus();
+      }).catch(function(e){ fbFail(e); render(); });
+    } else {
+      updates.forEach(function(u){ var p = find(u.id); if (p) p.qty = u.qty; });
+      $('receiptBody').innerHTML = receiptHTML;
+      recordSale(saleRec); cart = []; $('discInput').value = 0; saveLocal(); render(); $('receiptModal').classList.add('open'); $('closeReceipt').focus();
+    }
+  }
+
+  /* ---------- Restock ---------- */
+  var restockId = null;
+  function openRestock(id){
+    var p = find(id);
+    if (!isAdmin || !p) return toast('Admin login required.');
+    restockId = id;
+    $('rsInfo').textContent = p.name + ' (ID ' + p.id + '). Current stock: ' + p.qty;
+    $('rsQty').value = 10; $('rsErr').textContent = '';
+    $('restockModal').classList.add('open'); $('rsQty').focus(); $('rsQty').select();
+  }
+  function closeRestock(){ $('restockModal').classList.remove('open'); restockId = null; }
+  function confirmRestock(){
+    var p = find(restockId), n = parseInt($('rsQty').value, 10);
+    if (!isAdmin || !p) return closeRestock();
+    if (!(n >= 1) || n > 100000) { $('rsErr').textContent = 'Enter a whole number between 1 and 100000.'; return; }
+
+    var updatedQty = p.qty + n;
+    if (useFirebase && fbApi) {
+      fbApi.updateField(p.id, { qty: updatedQty }).then(function(){
+        closeRestock();
+        toast(n + ' units added to ' + p.name + '. New stock: ' + updatedQty);
+      }).catch(fbFail);
+    } else {
+      p.qty = updatedQty; saveLocal(); closeRestock(); render();
+      toast(n + ' units added to ' + p.name + '. New stock: ' + updatedQty);
+    }
+  }
+
+  /* ---------- Edit Price ---------- */
+  var priceId = null;
+  function openPriceModal(id){
+    var p = find(id);
+    if (!isAdmin || !p) return toast('Admin login required.');
+    priceId = id;
+    $('prInfo').textContent = p.name + ' (ID ' + p.id + '). Current price: ' + money(p.price);
+    $('prVal').value = p.price; $('prErr').textContent = '';
+    $('priceModal').classList.add('open'); $('prVal').focus(); $('prVal').select();
+  }
+  function closePriceModal(){ $('priceModal').classList.remove('open'); priceId = null; }
+
+  /* ---------- sales dashboard (admin) ---------- */
+  var SALES_KEY = 'freshmart_sales_v1', sales = [], repPeriod = 'today';
+  function loadSales(){ try { sales = JSON.parse(localStorage.getItem(SALES_KEY) || '[]') || []; } catch (e) { sales = []; } }
+  function saveSales(){ try { localStorage.setItem(SALES_KEY, JSON.stringify(sales)); } catch (e) {} }
+  function recordSale(rec){ sales.push(rec); saveSales(); }
+  loadSales();
+
+  function dayStart(offset){ var t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + offset); return t.getTime(); }
+  function inPeriod(per){
+    var from = per === 'today' ? dayStart(0) : per === 'week' ? dayStart(-6) : 0;
+    return sales.filter(function(x){ return x.ts >= from; });
+  }
+  function shortMoney(n){ return n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.0', '') + 'k' : String(Math.round(n)); }
+
+  function renderReport(){
+    var list = inPeriod(repPeriod), total = 0, items = 0, disc = 0, cash = 0, card = 0, cashN = 0, cardN = 0, prod = {};
+    list.forEach(function(x){
+      total += x.total; disc += x.disc || 0;
+      if (x.method === 'Card') { card += x.total; cardN++; } else { cash += x.total; cashN++; }
+      x.items.forEach(function(i){
+        items += i.qty;
+        var o = prod[i.name] || (prod[i.name] = {name:i.name, qty:0, amt:0});
+        o.qty += i.qty; o.amt += i.qty * i.price;
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#repTabs button'), function(b){
+      b.className = b.getAttribute('data-per') === repPeriod ? 'on' : '';
+    });
+
+    var html = '<div class="kpis">' +
+      '<div class="kpi"><b>' + money(total) + '</b><span>Total sales</span></div>' +
+      '<div class="kpi"><b>' + list.length + '</b><span>Bills</span></div>' +
+      '<div class="kpi"><b>' + items + '</b><span>Items sold</span></div>' +
+      '<div class="kpi"><b>' + money(list.length ? total / list.length : 0) + '</b><span>Average bill</span></div>' +
+      '<div class="kpi"><b>' + money(disc) + '</b><span>Discount given</span></div></div>';
+
+    if (!sales.length) {
+      $('repBody').innerHTML = html + '<div class="empty">No sales yet. Pay a bill and it will appear here, or use "Add demo data" to see how the dashboard looks.</div>';
+      return;
+    }
+
+    // last 7 days chart (always shown)
+    var days = [], max = 0;
+    for (var k = 6; k >= 0; k--) {
+      var a = dayStart(-k), b = dayStart(-k + 1), sum = 0, dt = new Date(a);
+      sales.forEach(function(x){ if (x.ts >= a && x.ts < b) sum += x.total; });
+      days.push({label: dt.toLocaleDateString('en-GB', {weekday:'short'}), date: dt.getDate(), sum: sum, today: k === 0});
+      if (sum > max) max = sum;
+    }
+    html += '<div class="repbox"><h3>Sales in the last 7 days</h3><div class="chart">' + days.map(function(d){
+      var h = max ? Math.max(3, Math.round(d.sum / max * 100)) : 3;
+      return '<div class="col' + (d.today ? ' today' : '') + '"><div class="v">' + (d.sum ? shortMoney(d.sum) : '') + '</div>' +
+             '<div class="barwrap"><div class="cbar" style="height:' + h + '%"></div></div><div class="d">' + d.label + '<br>' + d.date + '</div></div>';
+    }).join('') + '</div></div>';
+
+    if (!list.length) {
+      $('repBody').innerHTML = html + '<div class="empty">No sales in this period.</div>';
+      return;
+    }
+
+    var top = Object.keys(prod).map(function(n){ return prod[n]; }).sort(function(x, y){ return y.qty - x.qty; }).slice(0, 5);
+    var topMax = top[0].qty;
+    var cashPct = total ? Math.round(cash / total * 100) : 0, cardPct = total ? 100 - cashPct : 0;
+    var recent = list.slice().sort(function(x, y){ return y.ts - x.ts; }).slice(0, 6);
+
+    html += '<div class="repcols"><div class="repbox"><h3>Top selling products</h3>' + top.map(function(t){
+      return '<div class="hrow"><div class="hname" title="' + esc(t.name) + '">' + esc(t.name) + '</div>' +
+             '<div class="htrack"><div class="hfill" style="width:' + Math.round(t.qty / topMax * 100) + '%"></div></div>' +
+             '<div class="hval">' + t.qty + ' sold</div></div>';
+    }).join('') + '</div>' +
+    '<div class="repbox"><h3>Cash vs card</h3><div class="split"><div style="width:' + cashPct + '%;background:var(--green-2)"></div><div style="width:' + cardPct + '%;background:var(--tag)"></div></div>' +
+    '<div class="legend"><span><i style="background:var(--green-2)"></i>Cash ' + cashPct + '%: ' + money(cash) + ' (' + cashN + ' bills)</span>' +
+    '<span><i style="background:var(--tag)"></i>Card ' + cardPct + '%: ' + money(card) + ' (' + cardN + ' bills)</span></div></div></div>' +
+    '<div class="repbox"><h3>Recent bills</h3>' + recent.map(function(x){
+      var n = x.items.reduce(function(q, i){ return q + i.qty; }, 0);
+      return '<div class="exprow"><div>' + esc(x.no) + '<small>' + new Date(x.ts).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) +
+             ' · ' + n + ' items · ' + esc(x.method) + (x.pct > 0 ? ' · ' + x.pct + '% off' : '') + '</small></div><b>' + money(x.total) + '</b></div>';
+    }).join('') + '</div>';
+    $('repBody').innerHTML = html;
+  }
+  function openReport(){ if (!isAdmin) return toast('Admin login required.'); renderReport(); $('repModal').classList.add('open'); $('repClose').focus(); }
+  function closeReport(){ $('repModal').classList.remove('open'); }
+
+  function addDemoSales(){
+    if (!inventory.length) return toast('Add some products first.');
+    var methods = ['Cash', 'Card', 'Cash'], pcts = [0, 0, 5, 10];
+    for (var d = 6; d >= 0; d--) {
+      var bills = 4 + Math.floor(Math.random() * 5);
+      for (var b = 0; b < bills; b++) {
+        var its = [], sub = 0, cnt = 1 + Math.floor(Math.random() * 4);
+        for (var j = 0; j < cnt; j++) {
+          var p = inventory[Math.floor(Math.random() * inventory.length)], q = 1 + Math.floor(Math.random() * 3);
+          its.push({id:p.id, name:p.name, qty:q, price:p.price}); sub += p.price * q;
+        }
+        var pct = pcts[Math.floor(Math.random() * 4)], disc = Math.round(sub * pct) / 100;
+        sales.push({
+          no: 'INV-' + (100000 + Math.floor(Math.random() * 900000)),
+          ts: Math.min(dayStart(-d) + (9 + Math.random() * 11) * 3600000, Date.now() - Math.random() * 600000),
+          items: its, sub: sub, pct: pct, disc: disc, total: sub - disc, method: methods[Math.floor(Math.random() * 3)], demo: true
+        });
+      }
+    }
+    saveSales(); renderReport(); toast('Demo sales added.');
+  }
+
+  /* ---------- barcode scanning (USB scanner types the code and presses Enter) ---------- */
+  var audioCtx = null;
+  function beep(ok){
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = ok ? 1000 : 280; g.gain.value = 0.08;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + (ok ? 0.09 : 0.28));
+    } catch (e) {}
+  }
+  function addByScan(code){
+    // barcode match first; a short number also works as a product ID
+    var p = inventory.find(function(x){ return x.barcode === code; });
+    if (!p && /^\d{1,6}$/.test(code)) p = find(parseInt(code, 10));
+    if (!p) { beep(false); return toast('No product found for code ' + code); }
+    if (p.qty - inCart(p.id) < 1) { beep(false); return toast(p.name + ': no more stock available.'); }
+    var c = cart.find(function(x){ return x.id === p.id; });
+    if (c) c.qty += 1; else cart.push({id:p.id, qty:1});
+    beep(true); render();
+    toast(p.name + ' added to the bill (x' + inCart(p.id) + ').');
+  }
+
+  /* ---------- edit barcode (admin) ---------- */
+  var barEditId = null;
+  function openBarEdit(id){
+    var p = find(id);
+    if (!isAdmin || !p) return toast('Admin login required.');
+    barEditId = id;
+    $('bcInfo').textContent = p.name + ' (ID ' + p.id + '). ' + (p.barcode ? 'Current barcode: ' + p.barcode : 'No barcode set.');
+    $('bcVal').value = p.barcode || ''; $('bcErr').textContent = '';
+    $('barModal').classList.add('open'); $('bcVal').focus(); $('bcVal').select();
+  }
+  function closeBarEdit(){ $('barModal').classList.remove('open'); barEditId = null; }
+  function confirmBarEdit(){
+    var p = find(barEditId), v = $('bcVal').value.trim();
+    if (!isAdmin || !p) return closeBarEdit();
+    if (v && !/^[A-Za-z0-9-]{3,20}$/.test(v)) { $('bcErr').textContent = 'Barcode must be 3 to 20 letters or digits.'; return; }
+    if (v && inventory.some(function(x){ return x.barcode === v && x.id !== p.id; })) { $('bcErr').textContent = 'This barcode already belongs to another product.'; return; }
+    var msg = v ? 'Barcode saved for ' + p.name + '.' : 'Barcode removed for ' + p.name + '.';
+    if (useFirebase && fbApi) {
+      fbApi.updateField(p.id, { barcode: v }).then(function(){ closeBarEdit(); toast(msg); }).catch(fbFail);
+    } else {
+      p.barcode = v; saveLocal(); closeBarEdit(); render(); toast(msg);
+    }
+  }
+
+  /* ---------- edit expiry (admin) ---------- */
+  var expEditId = null;
+  function openExpEdit(id){
+    var p = find(id);
+    if (!isAdmin || !p) return toast('Admin login required.');
+    expEditId = id;
+    var x = expiryInfo(p);
+    $('eeInfo').textContent = p.name + ' (ID ' + p.id + '). ' + (x ? 'Current expiry: ' + x.text : 'No expiry date set.');
+    $('eeVal').value = p.expiry || ''; $('eeErr').textContent = '';
+    $('expEditModal').classList.add('open'); $('eeVal').focus();
+  }
+  function closeExpEdit(){ $('expEditModal').classList.remove('open'); expEditId = null; }
+  function confirmExpEdit(){
+    var p = find(expEditId), v = $('eeVal').value;
+    if (!isAdmin || !p) return closeExpEdit();
+    if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { $('eeErr').textContent = 'Enter a valid date, or leave it empty.'; return; }
+    var msg = v ? 'Expiry date updated for ' + p.name + '.' : 'Expiry date removed for ' + p.name + '.';
+    if (useFirebase && fbApi) {
+      fbApi.updateField(p.id, { expiry: v }).then(function(){ closeExpEdit(); toast(msg); }).catch(fbFail);
+    } else {
+      p.expiry = v; saveLocal(); closeExpEdit(); render(); toast(msg);
+    }
+  }
+  function confirmPriceUpdate(){
+    var p = find(priceId), val = parseFloat($('prVal').value);
+    if (!isAdmin || !p) return closePriceModal();
+    if (!(val > 0)) { $('prErr').textContent = 'Enter a valid price greater than 0.'; return; }
+
+    var newPrice = Math.round(val * 100) / 100;
+    if (useFirebase && fbApi) {
+      fbApi.updateField(p.id, { price: newPrice }).then(function(){
+        closePriceModal();
+        toast('Price updated for ' + p.name + ' to ' + money(newPrice));
+      }).catch(fbFail);
+    } else {
+      p.price = newPrice; saveLocal(); closePriceModal(); render();
+      toast('Price updated for ' + p.name + ' to ' + money(newPrice));
+    }
+  }
+
+  /* ---------- Admin Login ---------- */
+  function openLogin(){ $('pass').value = ''; $('loginErr').textContent = ''; $('loginModal').classList.add('open'); $('pass').focus(); }
+  function closeLogin(){ $('loginModal').classList.remove('open'); }
+  function tryLogin(){
+    var now = Date.now();
+    if (now < lockedUntil) { $('loginErr').textContent = 'Too many attempts. Try again in ' + Math.ceil((lockedUntil - now)/1000) + ' seconds.'; return; }
+    if ($('pass').value === ADMIN_PASSWORD) { isAdmin = true; fails = 0; closeLogin(); render(); toast('Logged in as admin.'); return; }
+    fails++; $('pass').value = '';
+    if (fails >= 3) { lockedUntil = now + 30000; fails = 0; $('loginErr').textContent = 'Access denied. Locked for 30 seconds.'; }
+    else $('loginErr').textContent = 'Wrong password. ' + (3 - fails) + ' attempt(s) left.';
+  }
+
+  /* ---------- Events ---------- */
+  $('items').addEventListener('click', function(e){
+    var a = e.target.getAttribute('data-add'),
+        d = e.target.getAttribute('data-del'),
+        rs = e.target.getAttribute('data-restock'),
+        pr = e.target.getAttribute('data-price'),
+        ex = e.target.getAttribute('data-exp'),
+        bc = e.target.getAttribute('data-bar');
+    if (a) addToCart(parseInt(a, 10));
+    else if (d) deleteProduct(parseInt(d, 10));
+    else if (rs) openRestock(parseInt(rs, 10));
+    else if (pr) openPriceModal(parseInt(pr, 10));
+    else if (ex) openExpEdit(parseInt(ex, 10));
+    else if (bc) openBarEdit(parseInt(bc, 10));
+  });
+  $('cartLines').addEventListener('click', function(e){
+    var r = e.target.getAttribute('data-rm');
+    if (r) { cart = cart.filter(function(c){ return c.id !== parseInt(r, 10); }); render(); }
+  });
+  $('search').addEventListener('input', render);
+  $('sExpBtn').addEventListener('click', openExpiry);
+  $('expClose').addEventListener('click', function(){ $('expModal').classList.remove('open'); });
+  $('discInput').addEventListener('input', renderCart);
+  $('discInput').addEventListener('change', function(){ $('discInput').value = billTotals().pct; renderCart(); });
+  $('addBtn').addEventListener('click', addProduct);
+  $('payBtn').addEventListener('click', checkout);
+  $('loginBtn').addEventListener('click', function(){ if (isAdmin) { isAdmin = false; render(); toast('Exited admin mode.'); } else openLogin(); });
+  $('loginOk').addEventListener('click', tryLogin);
+  $('loginCancel').addEventListener('click', closeLogin);
+  $('rsOk').addEventListener('click', confirmRestock);
+  $('rsCancel').addEventListener('click', closeRestock);
+  $('rsQty').addEventListener('keydown', function(e){ if (e.key === 'Enter') confirmRestock(); });
+  $('scanInput').addEventListener('keydown', function(e){
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var code = this.value.trim(); this.value = '';
+    if (code) addByScan(code);
+  });
+  $('repBtn').addEventListener('click', openReport);
+  $('repClose').addEventListener('click', closeReport);
+  $('repTabs').addEventListener('click', function(e){
+    var per = e.target.getAttribute('data-per');
+    if (per) { repPeriod = per; renderReport(); }
+  });
+  $('repDemo').addEventListener('click', addDemoSales);
+  $('repDemoOff').addEventListener('click', function(){
+    sales = sales.filter(function(x){ return !x.demo; }); saveSales(); renderReport(); toast('Demo data removed.');
+  });
+  $('repClear').addEventListener('click', function(){
+    if (!sales.length || !confirm('Delete ALL saved sales history? This cannot be undone.')) return;
+    sales = []; saveSales(); renderReport(); toast('All sales cleared.');
+  });
+  $('bcOk').addEventListener('click', confirmBarEdit);
+  $('bcCancel').addEventListener('click', closeBarEdit);
+  $('bcVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); confirmBarEdit(); } });
+  $('eeOk').addEventListener('click', confirmExpEdit);
+  $('eeCancel').addEventListener('click', closeExpEdit);
+  $('eeVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') confirmExpEdit(); });
+  $('prOk').addEventListener('click', confirmPriceUpdate);
+  $('prCancel').addEventListener('click', closePriceModal);
+  $('prVal').addEventListener('keydown', function(e){ if (e.key === 'Enter') confirmPriceUpdate(); });
+  $('pass').addEventListener('keydown', function(e){ if (e.key === 'Enter') tryLogin(); });
+  $('closeReceipt').addEventListener('click', function(){ $('receiptModal').classList.remove('open'); });
+  $('printBtn').addEventListener('click', function(){ window.print(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') {
+      closeLogin(); closeRestock(); closePriceModal(); closeExpEdit(); closeBarEdit(); closeReport(); $('receiptModal').classList.remove('open'); $('expModal').classList.remove('open');
+    }
+  });
+
+  /* ---------- Bridge for Firebase Module ---------- */
+  window.initFirebaseBridge = function(api) {
+    fbApi = api;
+    var first = true;
+    fbApi.subscribe(function(list) {
+      if (first) {
+        first = false; useFirebase = true;
+        $('footerStatus').textContent = 'FreshMart supermarket system. Connected to Firebase Cloud Database.';
+      }
+      inventory = list;
+      cart = cart.filter(function(c){ return find(c.id); });
+      render();
+    }, function(err) {
+      console.warn('Firebase unavailable, using browser mode:', err);
+      useFirebase = false;
+      $('footerStatus').textContent = 'FreshMart supermarket system. Offline Browser Mode (Firebase not reachable).';
+      toast('Firebase se connect nahi ho saka. Browser mode chal raha hai.');
+      loadLocal();
+    });
+  };
+
+  // Start with local storage immediately so UI is never blank
+  loadLocal();
+  $('footerStatus').textContent = 'FreshMart supermarket system. Data saved in browser.';
+})();
+</script>
+
+<!-- 3. Firebase Module (Only activates when opened on http/https server) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import {
+    getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, writeBatch
+  } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDIHst2AS6daU6U7ilsSwiyqlORGEqFvI8",
+    authDomain: "freshmart-2fcc5.firebaseapp.com",
+    projectId: "freshmart-2fcc5",
+    storageBucket: "freshmart-2fcc5.firebasestorage.app",
+    messagingSenderId: "598811059207",
+    appId: "1:598811059207:web:8010e69e6472eeb98236a2",
+    measurementId: "G-17JMSVY1JV"
+  };
+
+  const defaultProducts = [
+    {id:101,name:'Milk 1 litre',price:280,qty:20},
+    {id:102,name:'Bread',price:150,qty:15},
+    {id:103,name:'Eggs (dozen)',price:380,qty:4},
+    {id:104,name:'Rice 1 kg',price:320,qty:40},
+    {id:105,name:'Sugar 1 kg',price:180,qty:50},
+    {id:106,name:'Cooking oil 1 litre',price:520,qty:30},
+    {id:107,name:'Flour (atta) 5 kg',price:1050,qty:15},
+    {id:108,name:'Black tea 190 g',price:350,qty:25},
+    {id:109,name:'Daal chana 1 kg',price:330,qty:20}
+  ];
+
+  try {
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const productsCol = collection(db, "products");
+    let firstLoad = true;
+
+    window.initFirebaseBridge({
+      subscribe: (onData, onErr) => {
+        onSnapshot(productsCol, async (snap) => {
+          if (snap.empty && firstLoad) {
+            firstLoad = false;
+            try {
+              const batch = writeBatch(db);
+              defaultProducts.forEach(item => batch.set(doc(db, "products", String(item.id)), item));
+              await batch.commit();
+            } catch (e) { onErr(e); }
+            return;
+          }
+          firstLoad = false;
+          onData(snap.docs.map(d => d.data()).sort((a, b) => a.id - b.id));
+        }, onErr);
+      },
+      saveProduct: (item) => setDoc(doc(db, "products", String(item.id)), item),
+      removeProduct: (id) => deleteDoc(doc(db, "products", String(id))),
+      updateField: (id, data) => updateDoc(doc(db, "products", String(id)), data),
+      batchUpdateQty: (updates) => {
+        const batch = writeBatch(db);
+        updates.forEach(u => batch.update(doc(db, "products", String(u.id)), { qty: u.qty }));
+        return batch.commit();
+      }
+    });
+  } catch (e) {
+    console.warn("Running in local mode:", e);
+  }
+</script>
+</body>
+</html>
