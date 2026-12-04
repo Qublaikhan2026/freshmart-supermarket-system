@@ -13,6 +13,8 @@
 ---
 
 ## Project Overview
+login id : 123
+admin login : 123
 This web application (**FreshMart**) is a browser-based implementation of our C++ OOP Supermarket Management System. It solves traditional store checkout errors, manual stock mismanagement, and delayed billing by automating inventory updates and separating cashier and admin privileges.
 
 ## How C++ OOP Concepts Map to This Website
