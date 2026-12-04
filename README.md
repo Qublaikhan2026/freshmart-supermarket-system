@@ -1,14 +1,6 @@
 # FreshMart — Supermarket Management System (Web Extension)
 
-**Course:** Object-Oriented Programming (CS-304)  
-**Group Number:** 08  
-**Supervised by:** Muhammad Umer Farooq  
-**Submission Date:** December 14, 2026  
 
-### Group Members
-* **Qublai Khan** (`26-cuvas-0005`) — Group Leader
-* **M. Uzair Tariq** (`26-cuvas-0014`)
-* **M. Zulqarnain** (`26-cuvas-0015`)
 
 ---
 
